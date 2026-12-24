@@ -1,9 +1,9 @@
-import csv
 import re
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 
 from .contracts.models import Column, Contract, parse
+from .ingest.csv_source import Source, snapshot
 
 
 def instant(v: date) -> datetime:
@@ -34,6 +34,10 @@ def check(c: Column, s: str, now: datetime) -> list[str]:
 
 
 def inspect_file(c: Contract, path: Path, now: datetime) -> list[dict]:
+    return inspect_source(c, snapshot(path), now)
+
+
+def inspect_source(c: Contract, source: Source, now: datetime) -> list[dict]:
     issues = []
 
     def add(row: int, col: str, rule: str, severity: str = "error") -> None:
@@ -43,41 +47,40 @@ def inspect_file(c: Contract, path: Path, now: datetime) -> list[dict]:
     newest = None
     f = c.freshness
     count = 0
-    with path.open(encoding="utf-8-sig", newline="") as stream:
-        reader = csv.reader(stream, strict=True)
-        header = next(reader, [])
-        if sorted(header) != sorted(c.columns):
-            add(0, "*", "header")
-            return issues
-        for count, values in enumerate(reader, 1):
-            if len(values) != len(header):
-                add(count, "*", "width")
+    header = source.header
+    reader = source.rows
+    if sorted(header) != sorted(c.columns):
+        add(0, "*", "header")
+        return issues
+    for count, values in enumerate(reader, 1):
+        if len(values) != len(header):
+            add(count, "*", "width")
+            continue
+        row = dict(zip(header, values))
+        key = []
+        for name, col in c.columns.items():
+            s = row[name]
+            errors = check(col, s, now)
+            for rule in errors:
+                add(count, name, rule, col.severity)
+            if not s.strip() or "type" in errors:
                 continue
-            row = dict(zip(header, values))
-            key = []
-            for name, col in c.columns.items():
-                s = row[name]
-                errors = check(col, s, now)
-                for rule in errors:
-                    add(count, name, rule, col.severity)
-                if not s.strip() or "type" in errors:
-                    continue
-                v = parse(col.type, s)
-                if name in c.primary_key:
-                    key.append(v)
-                if col.unique:
-                    if (name, v) in seen:
-                        add(count, name, "unique", col.severity)
-                    seen.add((name, v))
-                if f and name == f.column and instant(v) <= now:
-                    newest = max(newest or instant(v), instant(v))
-            if len(key) == len(c.primary_key) and (
-                len(key) > 1 or not c.columns[c.primary_key[0]].unique
-            ):
-                token = (None, tuple(key))
-                if token in seen:
-                    add(count, ",".join(c.primary_key), "unique")
-                seen.add(token)
+            v = parse(col.type, s)
+            if name in c.primary_key:
+                key.append(v)
+            if col.unique:
+                if (name, v) in seen:
+                    add(count, name, "unique", col.severity)
+                seen.add((name, v))
+            if f and name == f.column and instant(v) <= now:
+                newest = max(newest or instant(v), instant(v))
+        if len(key) == len(c.primary_key) and (
+            len(key) > 1 or not c.columns[c.primary_key[0]].unique
+        ):
+            token = (None, tuple(key))
+            if token in seen:
+                add(count, ",".join(c.primary_key), "unique")
+            seen.add(token)
     if count < c.min_rows:
         add(0, "*", "min_rows")
     if f and (not newest or now - newest > timedelta(hours=f.max_age_hours)):

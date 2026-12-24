@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS ops.run_log(
  started_at timestamptz DEFAULT now(),finished_at timestamptz,status text NOT NULL,
  rows_read bigint DEFAULT 0,rows_clean bigint DEFAULT 0,rows_quarantined bigint DEFAULT 0,rows_warned bigint DEFAULT 0,
  quarantine_pct numeric(6,2),newest_value timestamptz,max_age_hours numeric);
+ALTER TABLE ops.run_log ADD COLUMN IF NOT EXISTS contract_sha256 text;
 CREATE INDEX IF NOT EXISTS load_lookup ON ops.run_log(table_name,contract_version,source_sha256);
 CREATE TABLE IF NOT EXISTS ops.check_results(
  id bigserial PRIMARY KEY, run_id uuid REFERENCES ops.run_log NOT NULL,

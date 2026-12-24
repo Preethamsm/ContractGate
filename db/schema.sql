@@ -80,4 +80,6 @@ CREATE TABLE IF NOT EXISTS clean.production(
   "units" bigint NOT NULL,
   "produced_on" date NOT NULL,
   PRIMARY KEY(batch_id));
+ALTER TABLE raw.plants ADD COLUMN IF NOT EXISTS region text;
+ALTER TABLE clean.plants ADD COLUMN IF NOT EXISTS region text;
 COMMIT;

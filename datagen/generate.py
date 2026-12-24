@@ -31,8 +31,8 @@ def generate(out: Path, seed: int = 42, day: date = date(2026, 1, 1)) -> None:
 
     write(
         "plants",
-        "plant_id city",
-        [[1, "Mysuru"], [2, "Pune"], [3, "Chennai"]],
+        "plant_id city region",
+        [[1, "Mysuru", ""], [2, "Pune", ""], [3, "Chennai", ""]],
         [(2, "city", " ", "nullable", "error")],
     )
     write(

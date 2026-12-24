@@ -1,8 +1,8 @@
 table: plants
 owner: operations
-version: 1.0.0
+version: 1.1.0
 primary_key: [plant_id]
 min_rows: 1
 columns:
   plant_id: {type: int, unique: true}
-  city: {type: string}
+  location: {type: string}

@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: contractgate
+      POSTGRES_DB: contractgate
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Create .env first}
+    ports:
+      - "127.0.0.1:${CG_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U contractgate -d contractgate -h 127.0.0.1"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+volumes:
+  pgdata:

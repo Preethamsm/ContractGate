@@ -1,0 +1,10 @@
+table: production
+owner: operations
+version: 1.0.0
+primary_key: [batch_id]
+min_rows: 1
+columns:
+  batch_id: {type: int, unique: true}
+  plant_id: {type: int}
+  units: {type: int, min: 0}
+  produced_on: {type: date, not_in_future: true}

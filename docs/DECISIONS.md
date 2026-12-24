@@ -11,3 +11,6 @@
 - Use transaction-level locks per table before looking up prior successes. Concurrent retries wait for the previous writer to commit.
 - Use COPY for raw text and parameterized upserts for clean records. The clean savepoint protects prior versions during threshold rejection.
 - Use a separate database per integration test. Existing data and user credentials stay local.
+
+## Phase 3
+Compare the PR base SHA to the merge tree. Retain check.yml to avoid duplicate job names. Isolate comment permission in a job without repository checkout. Reject whole-table deletions as an explicit conservative policy since a removed contract cannot declare a major bump. Ignore YAML formatting. Treat changed regex patterns as breaking because containment is not inferred.

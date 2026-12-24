@@ -22,14 +22,29 @@ def read(path: Path):
 
 @app.command()
 def validate_contracts() -> None:
-    paths = sorted(Path("contracts").glob("*.yaml"))
-    if not paths:
+    from .contracts.diff import current
+
+    try:
+        tables = current()
+        if not tables:
+            raise ValueError("No contracts found")
+    except (ValueError, OSError) as e:
+        typer.echo(str(e), err=True)
         raise typer.Exit(3)
-    for path in paths:
-        c = read(path)
-        if c.table != path.stem:
-            raise typer.Exit(3)
-        typer.echo(f"{c.table} {c.version} OK")
+    for name, c in sorted(tables.items()):
+        typer.echo(f"{name} {c.version} OK")
+
+
+@app.command("diff")
+def diff_command(base_ref: str = "origin/main", output: Path | None = None) -> None:
+    from .contracts.diff import report
+
+    passed, body = report(base_ref)
+    typer.echo(body)
+    if output:
+        output.write_text(body + "\n", encoding="utf8")
+    if not passed:
+        raise typer.Exit(1)
 
 
 @app.command()

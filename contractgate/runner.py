@@ -67,6 +67,8 @@ def run(
     if not re.fullmatch("[a-z_][a-z0-9_]{0,62}", table):
         raise ValueError("Invalid table identifier")
     path = Path("contracts") / (table + ".yaml")
+    if not path.exists():
+        path = path.with_suffix(".yml")
     if not path.is_file():
         raise ValueError("Unknown contract")
     c = load(path)

@@ -117,9 +117,11 @@ class Loader(yaml.SafeLoader):
 
 
 def load(path: Path) -> Contract:
+    return loads(path.read_text(encoding="utf8"))
+
+
+def loads(content: str) -> Contract:
     try:
-        return Contract.model_validate(
-            yaml.load(path.read_text(encoding="utf8"), Loader=Loader)
-        )
+        return Contract.model_validate(yaml.load(content, Loader=Loader))
     except yaml.YAMLError as e:
         raise ValueError(str(e)) from e

@@ -12,13 +12,13 @@ Specs live in `docs/SPEC.md` and `docs/contractgate/` (prd, architecture, rules,
 ## 2. Current status
 | Item | State |
 |---|---|
-| Current phase | Phase 2 packaged, Windows verification pending |
+| Current phase | Phase 3 packaged, GitHub verification pending |
 | Last completed step | Phase 1 merged at 55838eb |
-| Next step | Run phase2.cmd then demonstrate loads |
+| Next step | Confirm Phase 2 merged and run phase3.cmd |
 | Blockers | none |
 | Last session date | 2026-12-24 |
 
-Phase checklist: [x] 0 Setup  [x] 1 Foundations  [ ] 2 Engine  [ ] 3 Gate  [ ] 4 Polish and BI
+Phase checklist: [x] 0 Setup  [x] 1 Foundations  [x] 2 Engine  [ ] 3 Gate  [ ] 4 Polish and BI
 
 ## 3. Fixed decisions (do not change without asking)
 - Python 3.11; psycopg 3; pydantic v2; PyYAML; Typer; pytest; ruff.
@@ -79,3 +79,4 @@ contractgate diff --base-ref origin/main
 
 2026-12-24 • ContractGate repo. 29 tests passed on Python 3.12. PostgreSQL 16.2 standalone accepted schema twice. Docker Desktop reports missing virtualization. See README for preview commands.
 2026-12-24 • Phase 1 merged, Docker healthy, Phase 2 branch synchronized. Engine verified with PostgreSQL 16.2, 43 tests passed. See README for demo.
+Phase 2 reported done. Phase 3 checked locally. Confirm merge, required status check and both PRs on GitHub.

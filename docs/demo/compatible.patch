@@ -1,0 +1,41 @@
+diff --git a/contracts/plants.yaml b/contracts/plants.yaml
+index eece150..1801433 100644
+--- a/contracts/plants.yaml
++++ b/contracts/plants.yaml
+@@ -1,8 +1,9 @@
+ table: plants
+ owner: operations
+-version: 1.0.0
++version: 1.1.0
+ primary_key: [plant_id]
+ min_rows: 1
+ columns:
+   plant_id: {type: int, unique: true}
+   city: {type: string}
++  region: {type: string, nullable: true}
+diff --git a/datagen/generate.py b/datagen/generate.py
+index 9643bf2..0f74e22 100644
+--- a/datagen/generate.py
++++ b/datagen/generate.py
+@@ -31,8 +31,8 @@ def generate(out: Path, seed: int = 42, day: date = date(2026, 1, 1)) -> None:
+ 
+     write(
+         "plants",
+-        "plant_id city",
+-        [[1, "Mysuru"], [2, "Pune"], [3, "Chennai"]],
++        "plant_id city region",
++        [[1, "Mysuru", ""], [2, "Pune", ""], [3, "Chennai", ""]],
+         [(2, "city", " ", "nullable", "error")],
+     )
+     write(
+diff --git a/db/schema.sql b/db/schema.sql
+index 47d0cce..0ca9ed4 100644
+--- a/db/schema.sql
++++ b/db/schema.sql
+@@ -80,4 +80,6 @@ CREATE TABLE IF NOT EXISTS clean.production(
+   "units" bigint NOT NULL,
+   "produced_on" date NOT NULL,
+   PRIMARY KEY(batch_id));
++ALTER TABLE raw.plants ADD COLUMN IF NOT EXISTS region text;
++ALTER TABLE clean.plants ADD COLUMN IF NOT EXISTS region text;
+ COMMIT;

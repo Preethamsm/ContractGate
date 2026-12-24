@@ -5,3 +5,9 @@
 - Compare expected errors against an independently specified manifest. Count one rejected record even if several fields fail. For BI totals use run-level counts. Summing across reason categories double counts records.
 - Separate a fixed fixture date from a current UTC demo date to keep tests reproducible.
 - Expose PostgreSQL on loopback port 5433 to avoid clashes with a local server on 5432.
+
+## Phase 2
+- Read one immutable input snapshot to keep the hash consistent with validated bytes. This trades memory for simplicity on bounded demo files.
+- Use transaction-level locks per table before looking up prior successes. Concurrent retries wait for the previous writer to commit.
+- Use COPY for raw text and parameterized upserts for clean records. The clean savepoint protects prior versions during threshold rejection.
+- Use a separate database per integration test. Existing data and user credentials stay local.

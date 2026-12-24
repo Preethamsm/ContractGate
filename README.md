@@ -1,5 +1,5 @@
 # ContractGate
-Phase 1 • manufacturing CSV validation and PostgreSQL foundations
+Phase 2 • transactional CSV validation and PostgreSQL loading
 
 Run from this directory in Windows PowerShell with Python 3.11 installed.
 
@@ -26,5 +26,22 @@ Use python -m datagen.generate in the virtual environment for fixed 2026-01-01 f
 ## Database
 When Docker Desktop is running, execute .\start-db.cmd after setup. It generates a local password in .env on first use, initializes PostgreSQL 16 on localhost port 5433 and lists four empty reporting views. Keep .env private and retain it with your local volume. Use docker compose stop to stop the service. Existing tables need migrations for future structural changes.
 
-## Roadmap
-Preview checks are implemented. Transactional loading, persisted quarantine, retry protection, version compatibility checks on PRs and Power BI report assembly remain future phases. CI currently verifies the foundations. The documents under docs/contractgate describe the full planned system.
+## Phase 2 on Windows
+From the repo root with Docker Desktop running, run `phase2.cmd` in Command Prompt (or `.\phase2.cmd` in PowerShell). It calls setup, applies the additive migration to the existing container and runs all tests. The initial unit pass skips the database tests. The final pass should show 43 passed. Integration tests use temporary databases named cg_test_<uuid> on local PostgreSQL, requiring CREATE DATABASE permission. Only these temporary databases are removed.
+
+### Demo in Command Prompt
+~~~cmd
+.venv\Scripts\contractgate.exe load --table orders --file data/orders_clean.csv
+.venv\Scripts\contractgate.exe load --table orders --file data/orders_dirty.csv
+.venv\Scripts\contractgate.exe load --table orders --file data/orders_dirty.csv
+.venv\Scripts\contractgate.exe load --table orders --file data/orders_dirty.csv --force --max-quarantine-pct 3
+.venv\Scripts\contractgate.exe load --table orders --file data/orders_schema_break.csv
+docker compose exec -T db psql -U contractgate -d contractgate -c "SELECT status,rows_read,rows_clean,rows_quarantined,rows_warned FROM ops.run_log ORDER BY started_at DESC LIMIT 5"
+~~~
+
+Expect SUCCESS, SUCCESS, SKIPPED, FAILED_THRESHOLD (exit 2), FAILED_CONTRACT (exit 3) on a fresh demo. The last two are deliberate. Use --force to repeat an already successful load. The 5 percent default is configurable in .env with CG_MAX_QUARANTINE_PCT. Exactly 5 percent passes. Warnings alone produce SUCCESS_WITH_WARNINGS. The first two files share keys so the clean table has 100 orders after both. The second run wrote 96 of them. Rejected corrections preserve earlier valid versions.
+
+### What is persisted
+One transaction per load. Raw COPY keeps text, including empty strings. A header mismatch logs a file error without writing unmappable rows. A width mismatch retains the original array in quarantine. Each error stores a reason. Use run_log for distinct rejected counts. Nullable warning values that cannot be parsed become SQL NULL in clean. Validation failures at table level and threshold failures commit audit records only. Unexpected database errors roll back the entire transaction and exit 1. Missing or invalid contracts stop before loading.
+
+For each table a PostgreSQL advisory lock serializes writers. A repeated successful file hash, table and contract version is skipped unless forced. Contract fingerprints are recorded for audit. The demo reads each CSV into memory and assumes the three supplied schema layouts. Changes to columns require a matching database migration. Contract version enforcement and the Power BI dashboard are future phases.

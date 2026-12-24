@@ -2,6 +2,7 @@ import csv
 import json
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Annotated
 
 import typer
 
@@ -44,6 +45,36 @@ def preview(contract: Path, file: Path) -> None:
         raise typer.Exit(3)
     if rejected:
         raise typer.Exit(2)
+
+
+@app.command("load")
+def load_command(
+    table: Annotated[str, typer.Option()],
+    file: Annotated[Path, typer.Option()],
+    force: bool = False,
+    max_quarantine_pct: float | None = None,
+) -> None:
+    from decimal import InvalidOperation
+
+    import psycopg
+
+    from .runner import run
+
+    try:
+        summary = run(table, file, force, max_quarantine_pct)
+    except (OSError, UnicodeError, csv.Error, psycopg.Error) as exc:
+        typer.echo(
+            f"Load failed: {type(exc).__name__}. Check file, database and schema.",
+            err=True,
+        )
+        raise typer.Exit(1)
+    except (ValueError, InvalidOperation) as exc:
+        typer.echo(f"Contract or configuration error: {exc}", err=True)
+        raise typer.Exit(3)
+    typer.echo(json.dumps(summary, indent=2))
+    raise typer.Exit(
+        {"FAILED_THRESHOLD": 2, "FAILED_CONTRACT": 3}.get(summary["status"], 0)
+    )
 
 
 if __name__ == "__main__":

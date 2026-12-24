@@ -111,3 +111,23 @@ def test_cli(kind, code, tmp_path):
     )
     assert result.exit_code == code
     assert json.loads(result.stdout)["rejected_rows"] == (4 if kind == "dirty" else 0)
+
+
+def test_utc_r9():
+    from contractgate.contracts.models import parse
+
+    assert parse("timestamp", "2026-01-02T05:30:00+05:30") == now
+    assert check(
+        Column(type="timestamp", not_in_future=True), "2026-01-02T05:30:01+05:30", now
+    ) == ["not_in_future"]
+
+
+def test_bigint_range():
+    assert check(Column(type="int"), str(2**63), now) == ["type"]
+
+
+def test_invalid_table_r7():
+    from contractgate.runner import run
+
+    with pytest.raises(ValueError, match="identifier"):
+        run("../orders", Path("missing.csv"))

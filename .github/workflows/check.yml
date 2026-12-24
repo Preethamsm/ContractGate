@@ -26,3 +26,4 @@ jobs:
           export POSTGRES_PASSWORD=$(openssl rand -hex 24)
           docker compose up -d --wait
           docker compose exec -T db psql -U contractgate -d contractgate -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/01-schema.sql
+          CG_INTEGRATION=1 python -m pytest -q tests/test_engine.py

@@ -56,7 +56,10 @@ class Column(Strict):
 
 def parse(kind: str, s: str) -> object:
     if kind == "int" and re.fullmatch("[+-]?[0-9]+", s):
-        return int(s)
+        number = int(s)
+        if not -(2**63) <= number < 2**63:
+            raise ValueError("outside PostgreSQL bigint range")
+        return number
     if kind == "float" and "_" not in s and isfinite(float(s)):
         return float(s)
     if kind == "string":
